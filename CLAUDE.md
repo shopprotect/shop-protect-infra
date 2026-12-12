@@ -28,3 +28,10 @@ cd envs/hml
 terraform fmt -check -recursive
 terraform init -backend=false && terraform validate
 ```
+
+## Deploy das aplicações
+
+O Terraform cria a task definition como modelo, mas quem coloca uma revisão no ar é o pipeline da API e do web:
+ele registra uma revisão nova com a imagem do commit (`:<sha>`) e espera o serviço estabilizar. Por isso o serviço
+ECS ignora `task_definition` no Terraform. Mudou variável ou segredo aqui? Entra no ar no próximo deploy
+(ou rode o `pipeline` do repositório à mão, pelo `workflow_dispatch`).

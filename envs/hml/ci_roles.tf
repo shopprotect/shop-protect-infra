@@ -55,6 +55,22 @@ data "aws_iam_policy_document" "deploy" {
     actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
     resources = [aws_ecs_service.app[each.key].id]
   }
+  # O deploy registra uma revisão nova da task definition apontando para a imagem do commit (tag imutável),
+  # para o rollback do circuit breaker voltar de fato para a imagem anterior. Estas duas ações não aceitam
+  # restrição por recurso na AWS.
+  statement {
+    actions   = ["ecs:DescribeTaskDefinition", "ecs:RegisterTaskDefinition"]
+    resources = ["*"]
+  }
+  statement {
+    actions   = ["iam:PassRole"]
+    resources = compact([aws_iam_role.execution.arn, each.key == "api" ? aws_iam_role.api_task.arn : ""])
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "deploy" {

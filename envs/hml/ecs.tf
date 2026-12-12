@@ -163,4 +163,10 @@ resource "aws_ecs_service" "app" {
   }
 
   depends_on = [aws_lb_listener.http, aws_lb_listener_rule.api]
+
+  # Quem troca a revisão em uso é o pipeline de deploy de cada repositório (imagem com a tag do commit).
+  # O Terraform só mantém o modelo (variáveis, segredos, recursos); uma mudança nele entra no ar no próximo deploy.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
