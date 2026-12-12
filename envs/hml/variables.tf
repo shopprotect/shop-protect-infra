@@ -42,7 +42,7 @@ variable "certificate_validated" {
     e o certificado aparecer como "Issued". Antes disso o ALB atende só em HTTP.
   EOT
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "api_desired_count" {
