@@ -36,20 +36,9 @@ resource "aws_iam_role_policy_attachment" "execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-data "aws_iam_policy_document" "execution_secrets" {
-  statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_db_instance.main.master_user_secret[0].secret_arn]
-  }
-}
-
-resource "aws_iam_role_policy" "execution_secrets" {
-  name   = "secrets"
-  role   = aws_iam_role.execution.id
-  policy = data.aws_iam_policy_document.execution_secrets.json
-}
-
-# Papel da aplicação em execução. Lê o segredo da Mitsui em tempo de execução (fatia 1).
+# Papel da aplicação em execução. Lê em tempo de execução o segredo da Mitsui e o do banco.
+# O RDS troca a senha do banco a cada 7 dias; por isso a API busca a senha no Secrets Manager
+# periodicamente, em vez de recebê-la uma vez na subida da tarefa.
 resource "aws_iam_role" "api_task" {
   name               = "${local.name}-api-task"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
@@ -57,8 +46,11 @@ resource "aws_iam_role" "api_task" {
 
 data "aws_iam_policy_document" "api_task" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [aws_secretsmanager_secret.mitsui.arn]
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      aws_secretsmanager_secret.mitsui.arn,
+      aws_db_instance.main.master_user_secret[0].secret_arn,
+    ]
   }
 }
 
@@ -92,10 +84,8 @@ resource "aws_ecs_task_definition" "api" {
       { name = "Database__Host", value = aws_db_instance.main.address },
       { name = "Database__Name", value = aws_db_instance.main.db_name },
       { name = "Database__Username", value = aws_db_instance.main.username },
+      { name = "Database__SecretId", value = aws_db_instance.main.master_user_secret[0].secret_arn },
       { name = "Mitsui__SecretId", value = aws_secretsmanager_secret.mitsui.name },
-    ]
-    secrets = [
-      { name = "Database__Password", valueFrom = "${aws_db_instance.main.master_user_secret[0].secret_arn}:password::" },
     ]
     logConfiguration = {
       logDriver = "awslogs"
