@@ -35,6 +35,13 @@ jobs:
         with:
           terraform_version: 1.17.3
       - run: terraform fmt -check -recursive
+      - name: Mostrar o sub do token OIDC (diagnóstico; não é segredo)
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const t = await core.getIDToken('sts.amazonaws.com');
+            const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+            core.info(`sub=${c.sub} aud=${c.aud}`);
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ env.ROLE_PLAN }}
