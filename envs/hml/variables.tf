@@ -46,13 +46,13 @@ variable "certificate_validated" {
 }
 
 variable "api_desired_count" {
-  description = "0 até a primeira imagem da API estar no ECR."
+  description = "Tarefas da API. 0 desliga (economia fora do horário)."
   type        = number
-  default     = 0
+  default     = 1
 }
 
 variable "web_desired_count" {
-  description = "0 até a primeira imagem do front estar no ECR."
+  description = "Tarefas do front. 0 desliga."
   type        = number
-  default     = 0
+  default     = 1
 }
