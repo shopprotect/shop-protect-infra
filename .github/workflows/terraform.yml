@@ -1,0 +1,85 @@
+name: terraform
+
+on:
+  pull_request:
+    paths: ["envs/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["envs/**", ".github/workflows/terraform.yml"]
+
+concurrency:
+  group: terraform-hml
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+  # Criados pelo bootstrap (não são segredos).
+  ROLE_PLAN: arn:aws:iam::237553821180:role/shop-protect-gha-plan
+  ROLE_APPLY: arn:aws:iam::237553821180:role/shop-protect-gha-apply
+  TF_IN_AUTOMATION: "1"
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    defaults:
+      run:
+        working-directory: envs/hml
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check -recursive
+      - name: Mostrar o sub do token OIDC (diagnóstico; não é segredo)
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const t = await core.getIDToken('sts.amazonaws.com');
+            const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+            core.info(`sub=${c.sub} aud=${c.aud}`);
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.ROLE_PLAN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -input=false
+      - run: terraform validate
+      # O papel de plan é só leitura: não consegue gravar o lock no S3.
+      - id: plan
+        run: terraform plan -input=false -lock=false -no-color -out=tfplan | tee plan.txt
+      - name: Comentar o plano no PR
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = fs.readFileSync('envs/hml/plan.txt', 'utf8');
+            const summary = (plan.match(/Plan: .*|No changes\..*/) || ['(sem resumo)'])[0];
+            const body = `### terraform plan (hml)\n**${summary}**\n<details><summary>Plano completo</summary>\n\n\`\`\`\n${plan.slice(-60000)}\n\`\`\`\n</details>`;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
+  apply:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Sem 'environment': ele muda o sub do token OIDC e o papel de apply só confia em refs/heads/main.
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: envs/hml
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ env.ROLE_APPLY }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: terraform init -input=false
+      - run: terraform apply -input=false -auto-approve
+      - run: terraform output
