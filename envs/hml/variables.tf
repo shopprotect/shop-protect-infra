@@ -13,6 +13,23 @@ variable "github_owner" {
   default = "shopprotect"
 }
 
+# O GitHub passou a emitir o "sub" do token OIDC com IDs imutáveis:
+#   repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main
+# Os IDs impedem que um repositório recriado com o mesmo nome herde o acesso.
+variable "github_owner_id" {
+  type    = string
+  default = "368313140"
+}
+
+variable "github_repo_ids" {
+  type = map(string)
+  default = {
+    api   = "1494268171"
+    web   = "1494268352"
+    infra = "1494268491"
+  }
+}
+
 variable "domain" {
   description = "Domínio da homologação. O DNS fica na GoDaddy; os registros são criados à mão (ver outputs)."
   type        = string

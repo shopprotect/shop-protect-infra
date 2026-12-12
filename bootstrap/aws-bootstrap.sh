@@ -13,6 +13,9 @@ set -euo pipefail
 REGION="${REGION:-sa-east-1}"
 STATE_REGION="${STATE_REGION:-$REGION}"
 BUDGET_USD="${BUDGET_USD:-80}"
+# O "sub" do token OIDC do GitHub inclui IDs imutáveis: repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+GITHUB_OWNER_ID="${GITHUB_OWNER_ID:-368313140}"
+INFRA_REPO_ID="${INFRA_REPO_ID:-1494268491}"
 
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 OIDC_URL="token.actions.githubusercontent.com"
@@ -69,10 +72,10 @@ ensure_role() {
 
 # Permissão ampla no apply é provisória (ADR a registrar): será reduzida quando a infra estabilizar.
 ensure_role shop-protect-gha-apply \
-  "repo:${GITHUB_OWNER}/shop-protect-infra:ref:refs/heads/main" \
+  "repo:${GITHUB_OWNER}@${GITHUB_OWNER_ID}/shop-protect-infra@${INFRA_REPO_ID}:ref:refs/heads/main" \
   arn:aws:iam::aws:policy/AdministratorAccess
 ensure_role shop-protect-gha-plan \
-  "repo:${GITHUB_OWNER}/shop-protect-infra:pull_request" \
+  "repo:${GITHUB_OWNER}@${GITHUB_OWNER_ID}/shop-protect-infra@${INFRA_REPO_ID}:pull_request" \
   arn:aws:iam::aws:policy/ReadOnlyAccess
 
 # 3. Bucket do estado do Terraform (versionado, criptografado, sem acesso público)

@@ -22,7 +22,7 @@ data "aws_iam_policy_document" "deploy_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_owner}/shop-protect-${each.key}:ref:refs/heads/main"]
+      values   = ["repo:${var.github_owner}@${var.github_owner_id}/shop-protect-${each.key}@${var.github_repo_ids[each.key]}:ref:refs/heads/main"]
     }
   }
 }
