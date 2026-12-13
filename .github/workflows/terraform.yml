@@ -31,7 +31,7 @@ jobs:
         working-directory: envs/hml
     steps:
       - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.17.3
       - run: terraform fmt -check -recursive
@@ -42,7 +42,7 @@ jobs:
             const t = await core.getIDToken('sts.amazonaws.com');
             const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
             core.info(`sub=${c.sub} aud=${c.aud}`);
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.ROLE_PLAN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -73,10 +73,10 @@ jobs:
         working-directory: envs/hml
     steps:
       - uses: actions/checkout@v5
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.17.3
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ env.ROLE_APPLY }}
           aws-region: ${{ env.AWS_REGION }}
