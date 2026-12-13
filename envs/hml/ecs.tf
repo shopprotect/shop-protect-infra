@@ -86,6 +86,10 @@ resource "aws_ecs_task_definition" "api" {
       { name = "Database__Username", value = aws_db_instance.main.username },
       { name = "Database__SecretId", value = aws_db_instance.main.master_user_secret[0].secret_arn },
       { name = "Mitsui__SecretId", value = aws_secretsmanager_secret.mitsui.name },
+      # Loja do perfil provisório "lojista" até o cadastro de lojas (fatia 3). CNPJ GERADO (dígitos válidos, não existe na
+      # Receita): serve para o simulador. Na homologação real da Mitsui, trocar por um CNPJ ativo.
+      { name = "Quoting__Stores__8e7f0a33-41c2-4d55-b1a9-2c3d4e5f6a02__Cnpj", value = "11.222.333/0001-81" },
+      { name = "Quoting__Stores__8e7f0a33-41c2-4d55-b1a9-2c3d4e5f6a02__LegalName", value = "Café Aurora Ltda" },
     ]
     logConfiguration = {
       logDriver = "awslogs"
