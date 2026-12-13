@@ -52,6 +52,15 @@ resource "aws_lb_target_group" "web" {
 
   deregistration_delay = 15
 
+  # Durante o deploy, a versão nova e a antiga ficam no ar juntas. Sem afinidade, o index.html de uma
+  # pede o JS com hash à outra e recebe 404 (tela quebrada). Com o cookie do ALB, cada navegador fica
+  # numa tarefa só. A imagem nova também traz os assets da anterior (ver Dockerfile do web).
+  stickiness {
+    type            = "lb_cookie"
+    cookie_duration = 3600
+    enabled         = true
+  }
+
   health_check {
     path    = "/"
     matcher = "200"
