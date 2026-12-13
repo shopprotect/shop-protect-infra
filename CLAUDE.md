@@ -35,3 +35,5 @@ O Terraform cria a task definition como modelo, mas quem coloca uma revisão no 
 ele registra uma revisão nova com a imagem do commit (`:<sha>`) e espera o serviço estabilizar. Por isso o serviço
 ECS ignora `task_definition` no Terraform. Mudou variável ou segredo aqui? Entra no ar no próximo deploy
 (ou rode o `pipeline` do repositório à mão, pelo `workflow_dispatch`).
+Na API, antes de atualizar o serviço, o pipeline roda a migração do banco numa tarefa avulsa com a mesma revisão
+(`--migrate`). Se a migração falhar, o deploy para e a versão no ar continua a anterior.

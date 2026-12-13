@@ -79,3 +79,33 @@ resource "aws_iam_role_policy" "deploy" {
   role     = aws_iam_role.deploy[each.key].id
   policy   = data.aws_iam_policy_document.deploy[each.key].json
 }
+
+data "aws_caller_identity" "current" {}
+
+# Migração do banco: o pipeline da API roda, antes do deploy, uma tarefa avulsa com a imagem nova
+# ("dotnet ShopProtect.Api.dll --migrate"), espera terminar e lê o log se falhar.
+data "aws_iam_policy_document" "deploy_api_migration" {
+  statement {
+    actions   = ["ecs:RunTask"]
+    resources = ["arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task-definition/${aws_ecs_task_definition.api.family}:*"]
+    condition {
+      test     = "ArnEquals"
+      variable = "ecs:cluster"
+      values   = [aws_ecs_cluster.main.arn]
+    }
+  }
+  statement {
+    actions   = ["ecs:DescribeTasks"]
+    resources = ["arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.main.name}/*"]
+  }
+  statement {
+    actions   = ["logs:GetLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.app["api"].arn}:log-stream:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "deploy_api_migration" {
+  name   = "migration"
+  role   = aws_iam_role.deploy["api"].id
+  policy = data.aws_iam_policy_document.deploy_api_migration.json
+}
